@@ -204,7 +204,8 @@ class MaskDimensionsScript(scripts.Script):
             msg = tidy_str(f"""\
                 Resolution Step value of {ROUND_FACTOR} might cause the white borders
                 issue. Go to "Settings -> System" and adjust the Resolution Step value.""")
-            show_notification("warning", msg)
+            if not getattr(p, "is_api", True):
+                show_notification("warning", msg)
             logger.warning(msg)
             # Don't interrupt the generation here, let it run regardless.
 
@@ -231,7 +232,7 @@ class MaskDimensionsScript(scripts.Script):
         """
         mask: Image = canvas_to_image(canvas)
         return self.imt_calculate_bbox(
-            CalcMode.RAW, mask, blur, padding, inv, fallback_width, fallback_height
+            CalcMode.RAW, mask, blur, padding, inv, fallback_width, fallback_height, True
         )
 
     def imt_on_calc_raw_round(
@@ -250,7 +251,7 @@ class MaskDimensionsScript(scripts.Script):
         """
         mask: Image = canvas_to_image(canvas)
         return self.imt_calculate_bbox(
-            CalcMode.RAW_ROUND, mask, blur, padding, inv, fallback_width, fallback_height
+            CalcMode.RAW_ROUND, mask, blur, padding, inv, fallback_width, fallback_height, True
         )
 
     def imt_on_calc_blur_pad_round(
@@ -269,7 +270,7 @@ class MaskDimensionsScript(scripts.Script):
         """
         mask: Image = canvas_to_image(canvas)
         return self.imt_calculate_bbox(
-            CalcMode.BLUR_PAD_ROUND, mask, blur, padding, inv, fallback_width, fallback_height
+            CalcMode.BLUR_PAD_ROUND, mask, blur, padding, inv, fallback_width, fallback_height, True
         )
 
     def imt_on_calc_multiply(
@@ -296,6 +297,7 @@ class MaskDimensionsScript(scripts.Script):
         inv: int,
         fallback_width: int,
         fallback_height: int,
+        notify_ui_on_error: bool,
     ) -> tuple[int, int] | tuple[float, int, int, float, tuple]:
         """
         Common function for calculating the bounding box around the masked area.
@@ -308,6 +310,7 @@ class MaskDimensionsScript(scripts.Script):
         :param inv: mask inversion flag
         :param fallback_width: fallback value if mask doesn't exist
         :param fallback_height: fallback value if mask doesn't exist
+        :param notify_ui_on_error: whether to send a UI notification if the mask couldn't be accessed
         :return: (raw aspect ratio, B&P width, B&P height, B&P resolution, blurred bbox) for CalcMode.INTERNAL
         :return: (width, height) for all other CalcModes.
         """
@@ -318,7 +321,8 @@ class MaskDimensionsScript(scripts.Script):
             if not (mask and get_crop_region_v2(mask)):
                 raise RuntimeError()
         except:  # noqa: E722
-            show_notification("error", "Cannot access the mask")
+            if notify_ui_on_error:
+                show_notification("error", "Cannot access the mask")
             logger.error("Cannot access the mask")
             return fallback_width, fallback_height
 
@@ -408,7 +412,8 @@ class MaskDimensionsScript(scripts.Script):
                 Detected unusual dimensions set for the \"Whole
                 picture\" mode. Did you mean to use \"Only masked\" instead?""")
             shared.state.interrupt()
-            show_notification("warning", msg)
+            if not getattr(p, "is_api", True):
+                show_notification("warning", msg)
             logger.warning(msg)
         return p
 
@@ -438,6 +443,7 @@ class MaskDimensionsScript(scripts.Script):
             p.inpainting_mask_invert,
             -1,
             -1,
+            getattr(p, "is_api", True),
         )
         if values[0] == -1:
             # Parent function failed for whatever reason, most likely because the
@@ -470,7 +476,8 @@ class MaskDimensionsScript(scripts.Script):
                     Fatal error: blurred mask is smaller than the original one.
                     Inpaint Mask Tools will not work this time. Please report this issue and
                     attach the mask and generation parameters.""")
-                show_notification("error", msg)
+                if not getattr(p, "is_api", True):
+                    show_notification("error", msg)
                 logger.error(msg)
                 logger.error(f"bbox_original: {bbox_original}; bbox_blurred: {bbox_blurred}")
                 return p
@@ -515,11 +522,12 @@ class MaskDimensionsScript(scripts.Script):
                 f", rounded {imt_width}x{imt_height} ({round(imt_width * imt_height / MEGA, 2)} Mp)"
             )
 
+        if not getattr(p, "is_api", True):
+            show_notification(
+                "info",
+                f"Adjusted dimensions from {original_width}x{original_height} to {imt_width}x{imt_height}",
+            )
         logger.info(log_line)
-        show_notification(
-            "info",
-            f"Adjusted dimensions from {original_width}x{original_height} to {imt_width}x{imt_height}",
-        )
         p.width = imt_width
         p.height = imt_height
         return p
@@ -539,7 +547,8 @@ class MaskDimensionsScript(scripts.Script):
             p.height = round_by_factor(old_height)
         if p.width != old_width or p.height != old_height:
             msg = f"Adjusted dimensions from {old_width}x{old_height} to {p.width}x{p.height}"
-            show_notification("info", msg)
+            if not getattr(p, "is_api", True):
+                show_notification("info", msg)
             logger.info(msg)
         return p
 
