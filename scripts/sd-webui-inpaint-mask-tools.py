@@ -40,7 +40,7 @@ logger = logging.getLogger(f"[{SCRIPT_NAME}]")
 logger.setLevel(logging.INFO)
 
 
-def tidy_str(string: str) -> int:
+def tidy_str(string: str) -> str:
     """
     Return the `dedent`'ed string but with newlines replaced with just spaces.
     Helps with triple-quoted strings.
