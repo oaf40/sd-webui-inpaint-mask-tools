@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-only
 # SPDX-FileCopyrightText: 2025-2026 oaf40
 
-# This module handles some differences between v3 and v4 of Gradio
+# This module handles some differences between major versions of Gradio
 
 import sys
 
@@ -9,8 +9,12 @@ import gradio as gr
 from modules import shared
 from PIL import Image
 
-GRADIO_V4 = gr.__version__.startswith("4")
-if GRADIO_V4:
+GRADIO_MAJOR_VERSION = 3  # Assume old version by default
+try:
+    GRADIO_MAJOR_VERSION = int(gr.__version__.split(".")[0])
+except ValueError:
+    pass
+if GRADIO_MAJOR_VERSION >= 4:
     from gradio.context import LocalContext as ctx
 else:
     from gradio import context as ctx
@@ -34,7 +38,7 @@ def canvas_to_image(canvas) -> Image:
     :param canvas: ["image", "mask"] for Gradio v3, Image for Gradio v4
     :return: the image of the mask
     """
-    if GRADIO_V4:
+    if GRADIO_MAJOR_VERSION >= 4:
         return canvas
     else:
         return canvas.get("mask") if canvas else None
@@ -60,8 +64,15 @@ def show_notification(level: str, message: str):
     def __enqueue(ui_root, event_id: str, message: str, level: str):
         try:
             if not ui_root.enable_queue:
-                raise ValueError("Event queue is disable on this UI")
-            ui_root._queue.log_message(event_id=event_id, log=message, level=level)
+                raise ValueError("Event queue is disabled on this UI")
+            func_kwargs: dict[str, str] = {
+                "event_id": event_id,
+                "log": message,
+                "level": level
+            }
+            if GRADIO_MAJOR_VERSION >= 6:
+                func_kwargs["title"] = level.capitalize()
+            ui_root._queue.log_message(**func_kwargs)
         except Exception as ex:
             # We don't know what could future versions of `log_message` throw,
             # catch all just to be sure.
@@ -70,8 +81,8 @@ def show_notification(level: str, message: str):
     # The accessibility of `block` and `event_id` fields is an indicator of
     # our code running on UI thread. This means we are either on vanilla A1111
     # or in the far future when Gradio has fixed their notification handling.
-    blocks = ctx.blocks.get(None) if GRADIO_V4 else getattr(ctx.thread_data, "blocks", None)
-    event_id = ctx.event_id.get(None) if GRADIO_V4 else getattr(ctx.thread_data, "event_id", None)
+    blocks = ctx.blocks.get(None) if GRADIO_MAJOR_VERSION >= 4 else getattr(ctx.thread_data, "blocks", None)
+    event_id = ctx.event_id.get(None) if GRADIO_MAJOR_VERSION >= 4 else getattr(ctx.thread_data, "event_id", None)
     if blocks and event_id:
         if level == "error":  # Try the native way
             gr.Error(message)

@@ -166,4 +166,7 @@ This project is licensed under GPL v3, except for a small piece of code borrowed
 This project uses [ruff](https://github.com/astral-sh/ruff) and [biome](https://github.com/biomejs/biome) for enforcing the consistent code style for Python and Javascript, respectively.
 
 ## Compatibility
-This extension supports UIs based on Gradio v3 (A1111, old Forge, reForge) and v4 (modern Forge, reForge on v4 branch).
+This extension supports UIs based on:
+* Gradio v3: A1111 (verified against commit 1a626e13), old Forge, old Panchovix' reForge (739b2e1d)
+* Gradio v4: Haoming02's Forge Neo (48805ea7)
+* Gradio v6: modern Panchovix' reForge (895cef03)

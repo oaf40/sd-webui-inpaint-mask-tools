@@ -17,9 +17,9 @@ from modules.script_callbacks import on_ui_settings
 from modules.ui_components import ToolButton
 from PIL import Image, ImageOps
 
-from scripts.compat.gradio import GRADIO_V4, canvas_to_image, get_canvas_uuid, show_notification
+from scripts.compat.gradio import GRADIO_MAJOR_VERSION, canvas_to_image, get_canvas_uuid, show_notification
 
-if GRADIO_V4:
+if GRADIO_MAJOR_VERSION >= 4:
     from modules_forge.forge_canvas.canvas import LogicalImage
 
 SCRIPT_NAME = "Inpaint Mask Tools"
@@ -82,7 +82,7 @@ class MaskDimensionsScript(scripts.Script):
             "img2img_mask_mode": None,
         }
 
-        if GRADIO_V4:
+        if GRADIO_MAJOR_VERSION >= 4:
             self.forge_canvas_uuid: str = None
             self.forge_canvas_foreground: LogicalImage = None
 
@@ -115,12 +115,14 @@ class MaskDimensionsScript(scripts.Script):
             if kwargs.get("elem_id") == ui_cid:
                 self.ui_components[ui_cid] = component
 
-                # Extract the UUID of the container to match with the LogicalImage instances later
-                if GRADIO_V4 and ui_cid == "img2maskimg":
+                # Extract the UUID of the container to match with the LogicalImage instances later.
+                # On Gradio v4 this is called once without any issues.
+                # On Gradio v6 this is called twice: first time with `value` being undefined.
+                if GRADIO_MAJOR_VERSION >= 4 and ui_cid == "img2maskimg" and kwargs.get("value"):
                     self.forge_canvas_uuid = get_canvas_uuid(kwargs)
 
         if (
-            GRADIO_V4
+            GRADIO_MAJOR_VERSION >= 4
             and self.forge_canvas_uuid
             and not self.forge_canvas_foreground
             and kwargs.get("elem_id", "") == f"uuid_{self.forge_canvas_uuid}"
@@ -134,7 +136,7 @@ class MaskDimensionsScript(scripts.Script):
 
         # Make the accordion invisible as it's going to be just a temporary
         # container for the quick controls.
-        with gr.Accordion(SCRIPT_NAME, visible=False):
+        with gr.Accordion(SCRIPT_NAME, visible="hidden" if GRADIO_MAJOR_VERSION >= 6 else False):
             # Generate the quick controls as the part of the Accordion first,
             # then move it up to the "Resize to" tab with client-size Javascript.
             with gr.Column(scale=1, elem_classes="imt_quickcontrols dimensions-tools"):
@@ -173,7 +175,7 @@ class MaskDimensionsScript(scripts.Script):
                     "img2img_height",
                 ]
             ]
-            if GRADIO_V4:
+            if GRADIO_MAJOR_VERSION >= 4:
                 button_inputs[0] = self.forge_canvas_foreground
             button_outputs = [self.ui_components[x] for x in ["img2img_width", "img2img_height"]]
 
