@@ -97,8 +97,8 @@ class MaskDimensionsScript(scripts.Script):
         global ROUND_FACTOR
         if shared.opts.get_default("res_step"):  # check if key exists at all
             logger.info("Resolution Step setting found, synchronizing ROUND_FACTOR value")
-            if shared.opts.res_step:  # potentially could be 0
-                ROUND_FACTOR = shared.opts.res_step
+            if type(value := shared.opts.res_step) is int and value > 0:
+                ROUND_FACTOR = value
             else:
                 logger.warning(f"Refusing to use invalid value, defaulting to {ROUND_FACTOR}")
         else:
