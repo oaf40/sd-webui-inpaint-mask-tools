@@ -17,7 +17,12 @@ from modules.script_callbacks import on_ui_settings
 from modules.ui_components import ToolButton
 from PIL import Image, ImageOps
 
-from scripts.compat.gradio import GRADIO_MAJOR_VERSION, canvas_to_image, get_canvas_uuid, show_notification
+from scripts.compat.gradio import (
+    GRADIO_MAJOR_VERSION,
+    canvas_to_image,
+    get_canvas_uuid,
+    show_notification,
+)
 
 if GRADIO_MAJOR_VERSION >= 4:
     from modules_forge.forge_canvas.canvas import LogicalImage

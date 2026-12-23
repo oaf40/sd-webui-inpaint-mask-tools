@@ -65,11 +65,7 @@ def show_notification(level: str, message: str):
         try:
             if not ui_root.enable_queue:
                 raise ValueError("Event queue is disabled on this UI")
-            func_kwargs: dict[str, str] = {
-                "event_id": event_id,
-                "log": message,
-                "level": level
-            }
+            func_kwargs: dict[str, str] = {"event_id": event_id, "log": message, "level": level}
             if GRADIO_MAJOR_VERSION >= 6:
                 func_kwargs["title"] = level.capitalize()
             ui_root._queue.log_message(**func_kwargs)
@@ -81,8 +77,16 @@ def show_notification(level: str, message: str):
     # The accessibility of `block` and `event_id` fields is an indicator of
     # our code running on UI thread. This means we are either on vanilla A1111
     # or in the far future when Gradio has fixed their notification handling.
-    blocks = ctx.blocks.get(None) if GRADIO_MAJOR_VERSION >= 4 else getattr(ctx.thread_data, "blocks", None)
-    event_id = ctx.event_id.get(None) if GRADIO_MAJOR_VERSION >= 4 else getattr(ctx.thread_data, "event_id", None)
+    blocks = (
+        ctx.blocks.get(None)
+        if GRADIO_MAJOR_VERSION >= 4
+        else getattr(ctx.thread_data, "blocks", None)
+    )
+    event_id = (
+        ctx.event_id.get(None)
+        if GRADIO_MAJOR_VERSION >= 4
+        else getattr(ctx.thread_data, "event_id", None)
+    )
     if blocks and event_id:
         if level == "error":  # Try the native way
             gr.Error(message)
